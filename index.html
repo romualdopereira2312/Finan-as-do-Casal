@@ -518,6 +518,13 @@ function salvarLancamento(){
   document.getElementById('l-parcelas').value='1';
   showSection('extrato',document.querySelectorAll('.nav-btn')[2]);
 }
+function excluirCompraParcelada(compraId){
+  confirmar('Excluir compra parcelada','Isso vai remover TODAS as parcelas dessa compra (passadas e futuras). Continuar?',()=>{
+    dados.lancamentos=dados.lancamentos.filter(x=>!(x.parcelaInfo&&x.parcelaInfo.compraId===compraId));
+    save();renderExtrato();renderDashboard();renderParcelas();fecharModal();toast('Compra excluída por completo.');
+  });
+}
+
 function delLancamento(id){
   const l=dados.lancamentos.find(x=>x.id===id);
   if(l&&l.parcelaInfo){
@@ -871,8 +878,9 @@ function renderParcelas(){
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
             <div><div class="log-name">${iconCat(c.categoria)} ${c.info.descBase}</div>
             <div class="log-sub">${pessoaPill(c.pessoa)} · ${fmtBRL(c.info.valorTotal)} total</div></div>
-            <div style="text-align:right;"><div class="log-val desp">${fmtBRL(c.info.valorTotal/c.info.total)}/mês</div>
+            <div style="display:flex;align-items:flex-start;gap:6px;"><div style="text-align:right;"><div class="log-val desp">${fmtBRL(c.info.valorTotal/c.info.total)}/mês</div>
             <div class="log-sub">${c.pagas}/${c.info.total} pagas</div></div>
+            <button class="del-btn" onclick="excluirCompraParcelada('${c.info.compraId}')" title="Excluir compra inteira"><i class="ti ti-trash"></i></button></div>
           </div>
           <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:var(--purple)"></div></div>
           <div style="font-size:12px;color:var(--text2);margin-top:5px;">Faltam <strong>${c.restantes}x</strong> · termina em ${MESES[c.dFim.getMonth()].charAt(0).toUpperCase()+MESES[c.dFim.getMonth()].slice(1)}/${c.dFim.getFullYear()}</div>
