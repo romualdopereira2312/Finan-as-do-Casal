@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanças do Casal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{--bg:#F4F2ED;--surface:#FFF;--surface2:#EFEBE4;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.14);--text:#1A1A18;--text2:#6B6860;--text3:#A09D98;--green:#1D9E75;--green-bg:#E1F5EE;--green-text:#0F6E56;--blue:#3266AD;--blue-bg:#E4ECF7;--amber:#BA7517;--amber-bg:#FAEEDA;--red:#C0392B;--red-bg:#FCEBEB;--purple:#7F5AD5;--purple-bg:#EEE9FB;--radius:14px;--radius-sm:9px;--shadow:0 1px 3px rgba(0,0,0,0.06),0 6px 16px rgba(0,0,0,0.05);}
+@media(prefers-color-scheme:dark){:root{--bg:#17120F;--surface:#221C18;--surface2:#2B2420;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);--text:#F0EBE5;--text2:#9A938B;--text3:#5A544E;--green-bg:#0A3328;--green-text:#5DCAA5;--blue-bg:#13243A;--amber-bg:#3A2800;--red-bg:#3A1010;--purple-bg:#241B3A;--shadow:0 1px 3px rgba(0,0,0,0.3),0 6px 16px rgba(0,0,0,0.25);}}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6;}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.25rem;display:flex;align-items:center;justify-content:space-between;height:58px;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:9px;}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;}
+.logo-text{font-weight:700;font-size:15px;letter-spacing:-0.01em;}
+.month-pick{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:5px 8px 5px 14px;}
+.month-pick select{border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;color:var(--text);outline:none;cursor:pointer;}
+.sync-badge{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);}
+.sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.nav-wrap{background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+.nav{display:flex;padding:0 1rem;min-width:max-content;}
+.nav-btn{display:flex;align-items:center;gap:6px;padding:14px 15px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;}
+.nav-btn:hover{color:var(--text);}
+.nav-btn.active{color:var(--green);border-bottom-color:var(--green);}
+.nav-btn i{font-size:17px;}
+.main{max-width:880px;margin:0 auto;padding:1.25rem 1rem;}
+.section{display:none;}.section.active{display:block;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:1rem;box-shadow:var(--shadow);}
+.card-title{font-size:14px;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:8px;}
+.card-title i{color:var(--green);font-size:18px;}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1rem;}
+.sum-card{border-radius:var(--radius);padding:1.1rem 1.25rem;border:1px solid var(--border);}
+.sum-card.rec{background:var(--green-bg);}
+.sum-card.desp{background:var(--red-bg);}
+.sum-card.saldo{background:var(--blue-bg);}
+.sum-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin-bottom:6px;}
+.sum-val{font-size:24px;font-weight:700;line-height:1;letter-spacing:-0.02em;}
+.sum-card.rec .sum-val,.sum-card.rec .sum-label{color:var(--green-text);}
+.sum-card.desp .sum-val,.sum-card.desp .sum-label{color:var(--red);}
+.sum-card.saldo .sum-val,.sum-card.saldo .sum-label{color:var(--blue);}
+.person-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+.person-box{background:var(--surface2);border-radius:var(--radius-sm);padding:.6rem .8rem;font-size:12px;}
+.person-box .pname{color:var(--text3);font-size:11px;}
+.person-box .pval{font-weight:600;font-size:14px;margin-top:2px;}
+.form-group{margin-bottom:1rem;}
+label{font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px;}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);transition:border-color .15s;outline:none;appearance:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--green);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;border:none;}
+.btn-primary{background:var(--green);color:#fff;width:100%;margin-top:.5rem;}
+.btn-primary:hover{background:var(--green-text);}
+.btn-primary:active{transform:scale(.98);}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+.seg{display:flex;gap:6px;margin-bottom:1rem;}
+.seg button{flex:1;padding:10px;border:1px solid var(--border2);background:var(--surface2);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;transition:all .15s;}
+.seg button.active.rec{background:var(--green);color:#fff;border-color:var(--green);}
+.seg button.active.desp{background:var(--red);color:#fff;border-color:var(--red);}
+.log-entry{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
+.log-entry:last-child{border-bottom:none;}
+.log-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1;}
+.log-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:var(--surface2);}
+.log-name{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.log-sub{font-size:12px;color:var(--text3);margin-top:1px;}
+.log-val{font-weight:600;font-size:14px;font-family:'DM Mono',monospace;white-space:nowrap;}
+.log-val.rec{color:var(--green-text);}
+.log-val.desp{color:var(--red);}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:4px;margin-left:8px;}
+.empty{text-align:center;padding:2rem;color:var(--text3);font-size:14px;}
+.empty i{font-size:36px;display:block;margin-bottom:8px;opacity:.4;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 24px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9999;white-space:nowrap;}
+.toast.show{opacity:1;}
+.chart-wrap{position:relative;width:100%;height:240px;margin-top:12px;}
+.progress-row{margin-bottom:14px;}
+.progress-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
+.progress-bg{background:var(--surface2);border-radius:99px;height:8px;overflow:hidden;}
+.progress-fill{height:8px;border-radius:99px;transition:width .5s;}
+.acct-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
+.acct-row:last-child{border-bottom:none;}
+.pill{font-size:11px;padding:2px 9px;border-radius:99px;font-weight:600;}
+.pill-ele{background:var(--blue-bg);color:var(--blue);}
+.pill-ela{background:var(--purple-bg);color:var(--purple);}
+.pill-ambos{background:var(--amber-bg);color:var(--amber);}
+.card-cartao{background:linear-gradient(135deg,#2A2A35,#3A3A4A);color:#fff;border-radius:var(--radius);padding:1.25rem;margin-bottom:12px;}
+.card-cartao .cc-nome{font-size:15px;font-weight:600;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;}
+.card-cartao .cc-bar{background:rgba(255,255,255,0.15);border-radius:99px;height:7px;overflow:hidden;margin:8px 0;}
+.card-cartao .cc-fill{height:7px;background:#fff;border-radius:99px;}
+.card-cartao .cc-vals{display:flex;justify-content:space-between;font-size:12px;opacity:.85;}
+.bubble{padding:12px 16px;border-radius:var(--radius);margin-bottom:10px;font-size:14px;line-height:1.6;}
+.bubble-ai{background:var(--green-bg);color:var(--green-text);border-left:3px solid var(--green);}
+.bubble-user{background:var(--surface2);margin-left:auto;border:1px solid var(--border);max-width:85%;}
+.chat-history{max-height:380px;overflow-y:auto;margin-bottom:1rem;}
+.quick-btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+.quick-btn{font-size:12px;padding:6px 12px;border-radius:20px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.quick-btn:hover{background:var(--green-bg);color:var(--green-text);border-color:var(--green);}
+.loading-dots{display:inline-flex;gap:4px;align-items:center;}
+.loading-dots span{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.2s infinite;}
+.loading-dots span:nth-child(2){animation-delay:.2s;}.loading-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.metodo-card{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.metodo-box{border-radius:var(--radius);padding:1rem;text-align:center;border:1px solid var(--border);}
+.metodo-box.ess{background:var(--blue-bg);}
+.metodo-box.des{background:var(--amber-bg);}
+.metodo-box.inv{background:var(--green-bg);}
+.metodo-pct{font-size:22px;font-weight:700;}
+.metodo-lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
+.metodo-val{font-size:12px;margin-top:6px;opacity:.8;}
+::-webkit-scrollbar{width:6px;height:6px;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+.fab{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;border:none;font-size:26px;cursor:pointer;box-shadow:0 4px 16px rgba(29,158,117,0.4);z-index:50;display:flex;align-items:center;justify-content:center;}
+@media(max-width:540px){.row2,.row3{grid-template-columns:1fr;}.summary-grid{grid-template-columns:1fr;}.metodo-card{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon"><i class="ti ti-wallet"></i></div>
+    <span class="logo-text">Finanças do Casal</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="sync-badge"><div class="sync-dot" id="sync-dot"></div><span id="sync-txt">ok</span></div>
+    <div class="month-pick"><i class="ti ti-calendar" style="font-size:15px;color:var(--text3)"></i><select id="month-sel" onchange="renderAll()"></select></div>
+  </div>
+</header>
+
+<div class="nav-wrap">
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showSection('dashboard',this)"><i class="ti ti-layout-dashboard"></i> Visão Geral</button>
+    <button class="nav-btn" onclick="showSection('lancar',this)"><i class="ti ti-plus"></i> Lançar</button>
+    <button class="nav-btn" onclick="showSection('extrato',this)"><i class="ti ti-list"></i> Extrato</button>
+    <button class="nav-btn" onclick="showSection('contas',this)"><i class="ti ti-building-bank"></i> Contas</button>
+    <button class="nav-btn" onclick="showSection('cartoes',this)"><i class="ti ti-credit-card"></i> Cartões</button>
+    <button class="nav-btn" onclick="showSection('metodo',this)"><i class="ti ti-chart-pie"></i> 50/30/20</button>
+    <button class="nav-btn" onclick="showSection('metas',this)"><i class="ti ti-target"></i> Metas</button>
+    <button class="nav-btn" onclick="showSection('ia',this)"><i class="ti ti-robot"></i> Consultor IA</button>
+  </nav>
+</div>
+
+<main class="main">
+
+<!-- DASHBOARD -->
+<div id="sec-dashboard" class="section active">
+  <div class="summary-grid">
+    <div class="sum-card rec"><div class="sum-label">Receitas</div><div class="sum-val" id="d-rec">R$ 0</div></div>
+    <div class="sum-card desp"><div class="sum-label">Despesas</div><div class="sum-val" id="d-desp">R$ 0</div></div>
+    <div class="sum-card saldo"><div class="sum-label">Saldo do Mês</div><div class="sum-val" id="d-saldo">R$ 0</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-users"></i> Por pessoa</div>
+    <div class="person-row">
+      <div class="person-box"><div class="pname">🧑 Ele · Saldo</div><div class="pval" id="d-ele">R$ 0</div></div>
+      <div class="person-box"><div class="pname">👩 Ela · Saldo</div><div class="pval" id="d-ela">R$ 0</div></div>
+      <div class="person-box"><div class="pname">💑 Ambos · Saldo</div><div class="pval" id="d-ambos">R$ 0</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-donut"></i> Despesas por categoria</div>
+    <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-bar"></i> Receitas x Despesas (6 meses)</div>
+    <div class="chart-wrap"><canvas id="mesChart"></canvas></div>
+  </div>
+</div>
+
+<!-- LANÇAR -->
+<div id="sec-lancar" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus"></i> Novo lançamento</div>
+    <div class="seg">
+      <button id="seg-desp" class="active desp" onclick="setTipo('Despesa')">Despesa</button>
+      <button id="seg-rec" onclick="setTipo('Receita')">Receita</button>
+    </div>
+    <div class="row2">
+      <div class="form-group"><label>Data</label><input type="date" id="l-data"></div>
+      <div class="form-group"><label>Valor (R$)</label><input type="number" id="l-valor" placeholder="0,00" step="0.01"></div>
+    </div>
+    <div class="form-group"><label>Categoria</label><select id="l-categoria"></select></div>
+    <div class="form-group"><label>Descrição</label><input type="text" id="l-desc" placeholder="Ex: Mercado, Salário..."></div>
+    <div class="row2">
+      <div class="form-group"><label>Pessoa</label><select id="l-pessoa"><option value="Ambos">💑 Ambos</option><option value="Ele">🧑 Ele</option><option value="Ela">👩 Ela</option></select></div>
+      <div class="form-group"><label>Forma de pagamento</label><select id="l-forma"></select></div>
+    </div>
+    <div class="form-group"><label>Banco / Conta</label><select id="l-banco"></select></div>
+    <button class="btn btn-primary" onclick="salvarLancamento()"><i class="ti ti-device-floppy"></i> Salvar lançamento</button>
+  </div>
+</div>
+
+<!-- EXTRATO -->
+<div id="sec-extrato" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-list"></i> Lançamentos do mês</div>
+    <div id="extrato-lista"><div class="empty"><i class="ti ti-receipt"></i>Nenhum lançamento neste mês.</div></div>
+  </div>
+</div>
+
+<!-- CONTAS -->
+<div id="sec-contas" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus"></i> Nova conta</div>
+    <div class="row2">
+      <div class="form-group"><label>Banco / Conta</label><input type="text" id="c-banco" placeholder="Ex: Itaú, Nubank..."></div>
+      <div class="form-group"><label>Tipo</label><select id="c-tipo"><option>Corrente</option><option>Poupança</option><option>Pagamento</option><option>Investimento</option></select></div>
+    </div>
+    <div class="row2">
+      <div class="form-group"><label>Titular</label><select id="c-titular"><option value="Ele">🧑 Ele</option><option value="Ela">👩 Ela</option><option value="Ambos">💑 Ambos</option></select></div>
+      <div class="form-group"><label>Saldo inicial (R$)</label><input type="number" id="c-saldo" placeholder="0,00" step="0.01"></div>
+    </div>
+    <button class="btn btn-primary" onclick="salvarConta()"><i class="ti ti-plus"></i> Adicionar conta</button>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-building-bank"></i> Minhas contas</div>
+    <div id="contas-lista"><div class="empty"><i class="ti ti-building-bank"></i>Nenhuma conta cadastrada.</div></div>
+  </div>
+</div>
+
+<!-- CARTÕES -->
+<div id="sec-cartoes" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus"></i> Novo cartão</div>
+    <div class="row2">
+      <div class="form-group"><label>Nome do cartão</label><input type="text" id="cc-nome" placeholder="Ex: Nubank, Itaú..."></div>
+      <div class="form-group"><label>Limite total (R$)</label><input type="number" id="cc-limite" placeholder="0,00" step="0.01"></div>
+    </div>
+    <button class="btn btn-primary" onclick="salvarCartao()"><i class="ti ti-plus"></i> Adicionar cartão</button>
+  </div>
+  <div id="cartoes-lista"><div class="empty"><i class="ti ti-credit-card"></i>Nenhum cartão cadastrado.</div></div>
+</div>
+
+<!-- 50/30/20 -->
+<div id="sec-metodo" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-pie"></i> Método 50/30/20</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Baseado nas suas receitas do mês, veja a distribuição ideal: <strong>50% Essenciais</strong>, <strong>30% Desejos</strong>, <strong>20% Investimentos</strong>.</p>
+    <div class="metodo-card">
+      <div class="metodo-box ess"><div class="metodo-pct" style="color:var(--blue)">50%</div><div class="metodo-lbl" style="color:var(--blue)">Essenciais</div><div class="metodo-val" id="m-ess">R$ 0</div></div>
+      <div class="metodo-box des"><div class="metodo-pct" style="color:var(--amber)">30%</div><div class="metodo-lbl" style="color:var(--amber)">Desejos</div><div class="metodo-val" id="m-des">R$ 0</div></div>
+      <div class="metodo-box inv"><div class="metodo-pct" style="color:var(--green-text)">20%</div><div class="metodo-lbl" style="color:var(--green-text)">Investir</div><div class="metodo-val" id="m-inv">R$ 0</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-scale"></i> Como você está gastando</div>
+    <div id="metodo-real"></div>
+  </div>
+</div>
+
+<!-- METAS -->
+<div id="sec-metas" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus"></i> Nova meta</div>
+    <div class="form-group"><label>Objetivo</label><input type="text" id="mt-obj" placeholder="Ex: Viagem, Reserva de emergência..."></div>
+    <div class="row2">
+      <div class="form-group"><label>Valor da meta (R$)</label><input type="number" id="mt-valor" placeholder="0,00" step="0.01"></div>
+      <div class="form-group"><label>Já acumulado (R$)</label><input type="number" id="mt-acum" placeholder="0,00" step="0.01"></div>
+    </div>
+    <div class="form-group"><label>Data-alvo</label><input type="date" id="mt-data"></div>
+    <button class="btn btn-primary" onclick="salvarMeta()"><i class="ti ti-plus"></i> Adicionar meta</button>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-target"></i> Nossas metas</div>
+    <div id="metas-lista"><div class="empty"><i class="ti ti-target"></i>Nenhuma meta cadastrada.</div></div>
+  </div>
+</div>
+
+<!-- IA -->
+<div id="sec-ia" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-robot"></i> Consultor financeiro com IA</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Peça análises e conselhos sobre as finanças de vocês.</p>
+    <div class="chat-history" id="chat-hist">
+      <div class="bubble bubble-ai">Olá! Sou o consultor financeiro de vocês. Posso analisar gastos, sugerir economias e ajudar a atingir as metas. Como posso ajudar?</div>
+    </div>
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="quickAsk('Analise nossos gastos deste mês e dê sugestões de economia')">📊 Analisar gastos</button>
+      <button class="quick-btn" onclick="quickAsk('Estamos dentro do método 50/30/20?')">⚖️ Avaliar 50/30/20</button>
+      <button class="quick-btn" onclick="quickAsk('Como podemos atingir nossas metas mais rápido?')">🎯 Acelerar metas</button>
+      <button class="quick-btn" onclick="quickAsk('Quais categorias estão consumindo mais nosso dinheiro?')">💸 Maiores gastos</button>
+    </div>
+    <div class="form-group"><textarea id="chat-input" placeholder="Digite sua pergunta..." style="min-height:80px;"></textarea></div>
+    <button class="btn btn-primary" onclick="sendChat()"><i class="ti ti-send"></i> Enviar</button>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px;text-align:center;">Requer internet. Análise informativa, não substitui consultoria financeira.</p>
+  </div>
+</div>
+
+</main>
+
+<button class="fab" onclick="showSection('lancar',document.querySelectorAll('.nav-btn')[1])" title="Novo lançamento"><i class="ti ti-plus"></i></button>
+<div class="toast" id="toast"></div>
+
+<script>
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyrxvCJC7PLmhD0r9j_bY30-W2rZs_KPrWdLDGV7x_pSONVzjr8qf-mDXu1Zf8UpRE1/exec';
+const STORE_KEY = 'financas_casal_v1';
+
+const CAT_DESPESA = ['🍌 Alimentação (mercado, feira)','🍔 Restaurantes / Lanches','🏠 Aluguel / Condomínio','⚡ Energia','💧 Água','📞 Internet / Celular','🚓 Transporte (combustível, Uber)','💳 Cartão de Crédito','🌍 Lazer / Viagens','💊 Saúde (remédio, consulta)','👩‍🎓 Educação (escola, curso)','😺 Pets','🥼 Roupas / Calçados','🎁 Presentes / Datas Comemorativas','🔨 Manutenção da Casa','🧾 Compras Parceladas','📈 Impostos / Taxas','❤ Doações','Outros'];
+const CAT_RECEITA = ['💸 Salário','💵 Renda Extra','👜 Venda de Produto','🔧 Serviços Prestados','💸 13º Salário','📆 Férias / Rescisão','💰 Pix Recebido','↩ Reembolso / Estorno','📊 Investimentos / Rendimentos'];
+const FORMAS = ['Dinheiro','Cartão de Crédito','Cartão de Débito','Pix','Transferência Bancária','Boleto','Débito Automático','Cheque','Vale-Alimentação','Vale-Refeição'];
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+// Categorias essenciais para método 50/30/20
+const ESSENCIAIS = ['🍌 Alimentação (mercado, feira)','🏠 Aluguel / Condomínio','⚡ Energia','💧 Água','📞 Internet / Celular','🚓 Transporte (combustível, Uber)','💊 Saúde (remédio, consulta)','👩‍🎓 Educação (escola, curso)','📈 Impostos / Taxas','🔨 Manutenção da Casa'];
+
+let dados = { lancamentos:[], contas:[], cartoes:[], metas:[] };
+let tipoAtual = 'Despesa';
+let catChartInst=null, mesChartInst=null;
+
+// ===== STORAGE =====
+function loadLocal(){try{const s=localStorage.getItem(STORE_KEY);if(s)dados=JSON.parse(s);}catch(e){}}
+function setSync(st){const d=document.getElementById('sync-dot');const t=document.getElementById('sync-txt');if(st==='syncing'){d.classList.add('syncing');t.textContent='salvando';}else if(st==='ok'){d.classList.remove('syncing');d.style.background='var(--green)';t.textContent='ok';}else{d.classList.remove('syncing');d.style.background='var(--red)';t.textContent='offline';}}
+async function save(){
+  localStorage.setItem(STORE_KEY,JSON.stringify(dados));
+  setSync('syncing');
+  try{await fetch(SHEETS_URL,{method:'POST',body:JSON.stringify({tipo:'dados',dados})});setSync('ok');}catch(e){setSync('error');}
+}
+async function loadCloud(){
+  try{
+    const r=await fetch(SHEETS_URL);const j=await r.json();
+    if(j.ok&&j.dados&&j.dados.lancamentos){dados=j.dados;localStorage.setItem(STORE_KEY,JSON.stringify(dados));renderAll();}
+    setSync('ok');
+  }catch(e){setSync('error');}
+}
+
+// ===== UTILS =====
+function hoje(){return new Date().toISOString().split('T')[0];}
+function fmtBRL(v){return 'R$ '+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtBRLshort(v){return 'R$ '+(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});}
+function mesDoLanc(l){const d=new Date(l.data+'T12:00');return MESES[d.getMonth()]+'/'+d.getFullYear();}
+function mesAtualSel(){return document.getElementById('month-sel').value;}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function pessoaPill(p){if(p==='Ele')return '<span class="pill pill-ele">🧑 Ele</span>';if(p==='Ela')return '<span class="pill pill-ela">👩 Ela</span>';return '<span class="pill pill-ambos">💑 Ambos</span>';}
+
+function showSection(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(id==='dashboard')renderDashboard();
+  if(id==='extrato')renderExtrato();
+  if(id==='contas')renderContas();
+  if(id==='cartoes')renderCartoes();
+  if(id==='metodo')renderMetodo();
+  if(id==='metas')renderMetas();
+}
+
+// ===== POPULAR SELECTS =====
+function initSelects(){
+  document.getElementById('l-data').value=hoje();
+  document.getElementById('mt-data').value=hoje();
+  setTipo('Despesa');
+  const forma=document.getElementById('l-forma');forma.innerHTML=FORMAS.map(f=>`<option>${f}</option>`).join('');
+  atualizarBancosSelect();
+  initMonthSelect();
+}
+
+function initMonthSelect(){
+  const sel=document.getElementById('month-sel');
+  const agora=new Date();
+  let opts='';
+  for(let i=-2;i<=3;i++){
+    const d=new Date(agora.getFullYear(),agora.getMonth()+i,1);
+    const v=MESES[d.getMonth()]+'/'+d.getFullYear();
+    opts+=`<option value="${v}">${MESES[d.getMonth()].charAt(0).toUpperCase()+MESES[d.getMonth()].slice(1)} ${d.getFullYear()}</option>`;
+  }
+  sel.innerHTML=opts;
+  sel.value=MESES[agora.getMonth()]+'/'+agora.getFullYear();
+}
+
+function atualizarBancosSelect(){
+  const banco=document.getElementById('l-banco');
+  const contas=dados.contas.map(c=>c.banco);
+  banco.innerHTML='<option value="">—</option>'+contas.map(b=>`<option>${b}</option>`).join('');
+}
+
+function setTipo(t){
+  tipoAtual=t;
+  document.getElementById('seg-desp').className=t==='Despesa'?'active desp':'';
+  document.getElementById('seg-rec').className=t==='Receita'?'active rec':'';
+  const cats=t==='Despesa'?CAT_DESPESA:CAT_RECEITA;
+  document.getElementById('l-categoria').innerHTML=cats.map(c=>`<option>${c}</option>`).join('');
+}
+
+// ===== LANÇAMENTOS =====
+function salvarLancamento(){
+  const valor=parseFloat(document.getElementById('l-valor').value);
+  if(!valor||valor<=0){toast('Informe um valor válido');return;}
+  const l={
+    id:Date.now(),
+    data:document.getElementById('l-data').value||hoje(),
+    tipo:tipoAtual,
+    categoria:document.getElementById('l-categoria').value,
+    valor:valor,
+    desc:document.getElementById('l-desc').value,
+    pessoa:document.getElementById('l-pessoa').value,
+    forma:document.getElementById('l-forma').value,
+    banco:document.getElementById('l-banco').value
+  };
+  dados.lancamentos.push(l);
+  save();
+  document.getElementById('l-valor').value='';
+  document.getElementById('l-desc').value='';
+  toast('Lançamento salvo!');
+  showSection('extrato',document.querySelectorAll('.nav-btn')[2]);
+}
+function delLancamento(id){
+  if(!confirm('Excluir este lançamento?'))return;
+  dados.lancamentos=dados.lancamentos.filter(l=>l.id!==id);
+  save();renderExtrato();renderDashboard();
+}
+
+function iconCat(cat){
+  const m=cat.match(/^(\p{Emoji}|\S+)/u);
+  return m?m[0]:'💰';
+}
+
+function renderExtrato(){
+  const el=document.getElementById('extrato-lista');
+  const mes=mesAtualSel();
+  const lancs=dados.lancamentos.filter(l=>mesDoLanc(l)===mes).sort((a,b)=>b.data.localeCompare(a.data));
+  if(!lancs.length){el.innerHTML='<div class="empty"><i class="ti ti-receipt"></i>Nenhum lançamento neste mês.</div>';return;}
+  el.innerHTML=lancs.map(l=>`
+    <div class="log-entry">
+      <div class="log-left">
+        <div class="log-icon">${iconCat(l.categoria)}</div>
+        <div style="min-width:0;">
+          <div class="log-name">${l.desc||l.categoria.replace(/^\S+\s/,'')}</div>
+          <div class="log-sub">${new Date(l.data+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} · ${pessoaPill(l.pessoa)} ${l.forma?'· '+l.forma:''}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;">
+        <span class="log-val ${l.tipo==='Receita'?'rec':'desp'}">${l.tipo==='Receita'?'+':'-'}${fmtBRL(l.valor)}</span>
+        <button class="del-btn" onclick="delLancamento(${l.id})"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  const mes=mesAtualSel();
+  const lancs=dados.lancamentos.filter(l=>mesDoLanc(l)===mes);
+  const rec=lancs.filter(l=>l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
+  const desp=lancs.filter(l=>l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+  document.getElementById('d-rec').textContent=fmtBRLshort(rec);
+  document.getElementById('d-desp').textContent=fmtBRLshort(desp);
+  document.getElementById('d-saldo').textContent=fmtBRLshort(rec-desp);
+
+  ['Ele','Ela','Ambos'].forEach(p=>{
+    const r=lancs.filter(l=>l.pessoa===p&&l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
+    const d=lancs.filter(l=>l.pessoa===p&&l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+    document.getElementById('d-'+p.toLowerCase()).textContent=fmtBRLshort(r-d);
+  });
+
+  renderCatChart(lancs);
+  renderMesChart();
+}
+
+function renderCatChart(lancs){
+  const desp=lancs.filter(l=>l.tipo==='Despesa');
+  const porCat={};
+  desp.forEach(l=>{porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;});
+  const entries=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
+  const ctx=document.getElementById('catChart').getContext('2d');
+  if(catChartInst)catChartInst.destroy();
+  if(!entries.length){return;}
+  const cores=['#1D9E75','#3266AD','#BA7517','#C0392B','#7F5AD5','#D4537E','#16A085','#E67E22','#5F5E5A','#2980B9'];
+  catChartInst=new Chart(ctx,{type:'doughnut',data:{labels:entries.map(e=>e[0].replace(/^\S+\s/,'')),datasets:[{data:entries.map(e=>e[1]),backgroundColor:cores,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11},color:getComputedStyle(document.body).getPropertyValue('--text2')}}}}});
+}
+
+function renderMesChart(){
+  const agora=new Date();const labels=[],recs=[],desps=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(agora.getFullYear(),agora.getMonth()-i,1);
+    const mv=MESES[d.getMonth()]+'/'+d.getFullYear();
+    labels.push(MESES[d.getMonth()].slice(0,3));
+    const l=dados.lancamentos.filter(x=>mesDoLanc(x)===mv);
+    recs.push(l.filter(x=>x.tipo==='Receita').reduce((s,x)=>s+x.valor,0));
+    desps.push(l.filter(x=>x.tipo==='Despesa').reduce((s,x)=>s+x.valor,0));
+  }
+  const ctx=document.getElementById('mesChart').getContext('2d');
+  if(mesChartInst)mesChartInst.destroy();
+  const tick=getComputedStyle(document.body).getPropertyValue('--text3');
+  mesChartInst=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Receitas',data:recs,backgroundColor:'#1D9E75',borderRadius:4},{label:'Despesas',data:desps,backgroundColor:'#C0392B',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tick,font:{size:11}}}},scales:{y:{beginAtZero:true,grid:{color:'rgba(128,128,128,0.1)'},ticks:{color:tick}},x:{grid:{display:false},ticks:{color:tick}}}}});
+}
+
+// ===== CONTAS =====
+function salvarConta(){
+  const banco=document.getElementById('c-banco').value.trim();
+  if(!banco){toast('Informe o banco');return;}
+  dados.contas.push({id:Date.now(),banco,tipo:document.getElementById('c-tipo').value,titular:document.getElementById('c-titular').value,saldoInicial:parseFloat(document.getElementById('c-saldo').value)||0});
+  save();document.getElementById('c-banco').value='';document.getElementById('c-saldo').value='';
+  atualizarBancosSelect();renderContas();toast('Conta adicionada!');
+}
+function delConta(id){if(!confirm('Excluir conta?'))return;dados.contas=dados.contas.filter(c=>c.id!==id);save();atualizarBancosSelect();renderContas();}
+function renderContas(){
+  const el=document.getElementById('contas-lista');
+  if(!dados.contas.length){el.innerHTML='<div class="empty"><i class="ti ti-building-bank"></i>Nenhuma conta cadastrada.</div>';return;}
+  el.innerHTML=dados.contas.map(c=>{
+    const entradas=dados.lancamentos.filter(l=>l.banco===c.banco&&l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
+    const saidas=dados.lancamentos.filter(l=>l.banco===c.banco&&l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+    const atual=c.saldoInicial+entradas-saidas;
+    return `<div class="acct-row">
+      <div><div class="log-name">${c.banco} ${pessoaPill(c.titular)}</div><div class="log-sub">${c.tipo} · entradas ${fmtBRLshort(entradas)} · saídas ${fmtBRLshort(saidas)}</div></div>
+      <div style="display:flex;align-items:center;"><span class="log-val" style="color:${atual>=0?'var(--green-text)':'var(--red)'}">${fmtBRL(atual)}</span><button class="del-btn" onclick="delConta(${c.id})"><i class="ti ti-trash"></i></button></div>
+    </div>`;
+  }).join('');
+}
+
+// ===== CARTÕES =====
+function salvarCartao(){
+  const nome=document.getElementById('cc-nome').value.trim();
+  if(!nome){toast('Informe o nome');return;}
+  dados.cartoes.push({id:Date.now(),nome,limite:parseFloat(document.getElementById('cc-limite').value)||0});
+  save();document.getElementById('cc-nome').value='';document.getElementById('cc-limite').value='';
+  renderCartoes();toast('Cartão adicionado!');
+}
+function delCartao(id){if(!confirm('Excluir cartão?'))return;dados.cartoes=dados.cartoes.filter(c=>c.id!==id);save();renderCartoes();}
+function renderCartoes(){
+  const el=document.getElementById('cartoes-lista');
+  if(!dados.cartoes.length){el.innerHTML='<div class="empty"><i class="ti ti-credit-card"></i>Nenhum cartão cadastrado.</div>';return;}
+  el.innerHTML=dados.cartoes.map(c=>{
+    const usado=dados.lancamentos.filter(l=>l.forma==='Cartão de Crédito'&&l.banco===c.nome&&l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+    const disp=c.limite-usado;
+    const pct=c.limite>0?Math.min(100,(usado/c.limite)*100):0;
+    return `<div class="card-cartao">
+      <div class="cc-nome"><span><i class="ti ti-credit-card"></i> ${c.nome}</span><button class="del-btn" style="color:rgba(255,255,255,0.6)" onclick="delCartao(${c.id})"><i class="ti ti-trash"></i></button></div>
+      <div class="cc-bar"><div class="cc-fill" style="width:${pct}%"></div></div>
+      <div class="cc-vals"><span>Usado: ${fmtBRL(usado)}</span><span>Disponível: ${fmtBRL(disp)}</span></div>
+      <div style="font-size:12px;opacity:.7;margin-top:6px;">Limite total: ${fmtBRL(c.limite)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== 50/30/20 =====
+function renderMetodo(){
+  const mes=mesAtualSel();
+  const lancs=dados.lancamentos.filter(l=>mesDoLanc(l)===mes);
+  const rec=lancs.filter(l=>l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
+  document.getElementById('m-ess').textContent=fmtBRL(rec*0.5);
+  document.getElementById('m-des').textContent=fmtBRL(rec*0.3);
+  document.getElementById('m-inv').textContent=fmtBRL(rec*0.2);
+
+  const desp=lancs.filter(l=>l.tipo==='Despesa');
+  const ess=desp.filter(l=>ESSENCIAIS.includes(l.categoria)).reduce((s,l)=>s+l.valor,0);
+  const des=desp.filter(l=>!ESSENCIAIS.includes(l.categoria)).reduce((s,l)=>s+l.valor,0);
+  const el=document.getElementById('metodo-real');
+  if(rec===0){el.innerHTML='<div class="empty">Cadastre receitas neste mês para ver a análise.</div>';return;}
+  const essPct=(ess/rec*100),desPct=(des/rec*100),invPct=Math.max(0,((rec-ess-des)/rec*100));
+  function bar(label,pct,ideal,cor){
+    const ok=Math.abs(pct-ideal)<=8;
+    return `<div class="progress-row"><div class="progress-label"><span>${label} <span style="color:var(--text3)">(ideal ${ideal}%)</span></span><span style="font-weight:600;color:${ok?'var(--green-text)':'var(--amber)'}">${pct.toFixed(0)}%</span></div><div class="progress-bg"><div class="progress-fill" style="width:${Math.min(100,pct)}%;background:${cor}"></div></div></div>`;
+  }
+  el.innerHTML=bar('Essenciais',essPct,50,'var(--blue)')+bar('Desejos',desPct,30,'var(--amber)')+bar('Sobra/Investir',invPct,20,'var(--green)');
+}
+
+// ===== METAS =====
+function salvarMeta(){
+  const obj=document.getElementById('mt-obj').value.trim();
+  if(!obj){toast('Informe o objetivo');return;}
+  dados.metas.push({id:Date.now(),obj,valor:parseFloat(document.getElementById('mt-valor').value)||0,acum:parseFloat(document.getElementById('mt-acum').value)||0,data:document.getElementById('mt-data').value});
+  save();document.getElementById('mt-obj').value='';document.getElementById('mt-valor').value='';document.getElementById('mt-acum').value='';
+  renderMetas();toast('Meta adicionada!');
+}
+function delMeta(id){if(!confirm('Excluir meta?'))return;dados.metas=dados.metas.filter(m=>m.id!==id);save();renderMetas();}
+function addValorMeta(id){
+  const v=parseFloat(prompt('Quanto adicionar a essa meta? (R$)'));
+  if(!v||v<=0)return;
+  const m=dados.metas.find(x=>x.id===id);if(m){m.acum=(m.acum||0)+v;save();renderMetas();toast('Valor adicionado à meta!');}
+}
+function renderMetas(){
+  const el=document.getElementById('metas-lista');
+  if(!dados.metas.length){el.innerHTML='<div class="empty"><i class="ti ti-target"></i>Nenhuma meta cadastrada.</div>';return;}
+  el.innerHTML=dados.metas.map(m=>{
+    const pct=m.valor>0?Math.min(100,(m.acum/m.valor)*100):0;
+    const done=pct>=100;
+    return `<div style="padding:14px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div><div class="log-name">${done?'✅ ':''}${m.obj}</div><div class="log-sub">${fmtBRL(m.acum)} de ${fmtBRL(m.valor)}${m.data?' · até '+new Date(m.data+'T12:00').toLocaleDateString('pt-BR'):''}</div></div>
+        <div style="display:flex;align-items:center;gap:4px;"><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="addValorMeta(${m.id})">+ Guardar</button><button class="del-btn" onclick="delMeta(${m.id})"><i class="ti ti-trash"></i></button></div>
+      </div>
+      <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:${done?'var(--green)':'var(--blue)'}"></div></div>
+      <div style="text-align:right;font-size:12px;font-weight:600;color:${done?'var(--green-text)':'var(--text2)'};margin-top:4px;">${pct.toFixed(0)}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== IA =====
+async function sendChat(){
+  const input=document.getElementById('chat-input');const q=input.value.trim();if(!q)return;
+  input.value='';addBubble(q,false);const loading=addBubble('',true,true);await chamarIA(q,loading);
+}
+function quickAsk(t){document.getElementById('chat-input').value=t;sendChat();}
+function addBubble(texto,isAI,loading=false){
+  const div=document.createElement('div');div.className='bubble '+(isAI?'bubble-ai':'bubble-user');
+  if(loading)div.innerHTML='<div class="loading-dots"><span></span><span></span><span></span></div>';else div.textContent=texto;
+  const h=document.getElementById('chat-hist');h.appendChild(div);h.scrollTop=h.scrollHeight;return div;
+}
+async function chamarIA(pergunta,loadingEl){
+  const mes=mesAtualSel();
+  const lancs=dados.lancamentos.filter(l=>mesDoLanc(l)===mes);
+  const rec=lancs.filter(l=>l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
+  const desp=lancs.filter(l=>l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+  const porCat={};
+  lancs.filter(l=>l.tipo==='Despesa').forEach(l=>{porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;});
+  const catStr=Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(e=>e[0].replace(/^\S+\s/,'')+': '+fmtBRL(e[1])).join('; ');
+  const metasStr=dados.metas.map(m=>m.obj+' ('+fmtBRL(m.acum)+'/'+fmtBRL(m.valor)+')').join('; ')||'nenhuma';
+  const prompt='Você é um consultor financeiro pessoal experiente e prático. Responda em português brasileiro, de forma amigável, objetiva e motivadora. Use no máximo 220 palavras. Dados financeiros do casal no mês de '+mes+': Receitas totais: '+fmtBRL(rec)+'. Despesas totais: '+fmtBRL(desp)+'. Saldo: '+fmtBRL(rec-desp)+'. Gastos por categoria: '+(catStr||'nenhum')+'. Metas: '+metasStr+'. Pergunta: '+pergunta;
+  try{
+    const resp=await fetch(SHEETS_URL,{method:'POST',body:JSON.stringify({tipo:'__ai__',dados:{prompt}})});
+    const data=await resp.json();
+    loadingEl.className='bubble bubble-ai';loadingEl.textContent=(data.ok&&data.dados)?data.dados:'Não consegui gerar resposta.';
+  }catch(e){loadingEl.className='bubble bubble-ai';loadingEl.textContent='⚠️ Erro de conexão. Verifique sua internet.';}
+  document.getElementById('chat-hist').scrollTop=9999;
+}
+
+function renderAll(){renderDashboard();renderExtrato();renderContas();renderCartoes();renderMetodo();renderMetas();}
+
+// ===== INIT =====
+loadLocal();
+initSelects();
+renderAll();
+loadCloud();
+</script>
+</body>
+</html>
