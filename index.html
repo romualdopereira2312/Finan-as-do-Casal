@@ -136,6 +136,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);}
     <button class="nav-btn" onclick="showSection('extrato',this)"><i class="ti ti-list"></i> Extrato</button>
     <button class="nav-btn" onclick="showSection('contas',this)"><i class="ti ti-building-bank"></i> Contas</button>
     <button class="nav-btn" onclick="showSection('cartoes',this)"><i class="ti ti-credit-card"></i> Cartões</button>
+    <button class="nav-btn" onclick="showSection('parcelas',this)"><i class="ti ti-calendar-repeat"></i> Parcelas</button>
     <button class="nav-btn" onclick="showSection('metodo',this)"><i class="ti ti-chart-pie"></i> 50/30/20</button>
     <button class="nav-btn" onclick="showSection('metas',this)"><i class="ti ti-target"></i> Metas</button>
     <button class="nav-btn" onclick="showSection('ia',this)"><i class="ti ti-robot"></i> Consultor IA</button>
@@ -185,9 +186,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);}
     <div class="form-group"><label>Descrição</label><input type="text" id="l-desc" placeholder="Ex: Mercado, Salário..."></div>
     <div class="row2">
       <div class="form-group"><label>Pessoa</label><select id="l-pessoa"><option value="Ambos">💑 Ambos</option><option value="Ele">🧑 Ele</option><option value="Ela">👩 Ela</option></select></div>
-      <div class="form-group"><label>Forma de pagamento</label><select id="l-forma"></select></div>
+      <div class="form-group"><label>Forma de pagamento</label><select id="l-forma" onchange="toggleParcelas()"></select></div>
     </div>
-    <div class="form-group"><label>Banco / Conta</label><select id="l-banco"></select></div>
+    <div class="form-group" id="cartao-group" style="display:none;">
+      <label>Qual cartão?</label>
+      <select id="l-cartao"></select>
+    </div>
+    <div class="form-group" id="parcelas-group" style="display:none;">
+      <label>Número de parcelas</label>
+      <select id="l-parcelas">
+        <option value="1">À vista (1x)</option>
+        <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+        <option value="5">5x</option><option value="6">6x</option><option value="7">7x</option>
+        <option value="8">8x</option><option value="9">9x</option><option value="10">10x</option>
+        <option value="11">11x</option><option value="12">12x</option><option value="15">15x</option>
+        <option value="18">18x</option><option value="24">24x</option>
+      </select>
+      <div id="parcela-preview" style="font-size:12px;color:var(--text2);margin-top:6px;"></div>
+    </div>
+    <div class="form-group" id="banco-group"><label>Banco / Conta</label><select id="l-banco"></select></div>
     <button class="btn btn-primary" onclick="salvarLancamento()"><i class="ti ti-device-floppy"></i> Salvar lançamento</button>
   </div>
 </div>
@@ -231,6 +248,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);}
     <button class="btn btn-primary" onclick="salvarCartao()"><i class="ti ti-plus"></i> Adicionar cartão</button>
   </div>
   <div id="cartoes-lista"><div class="empty"><i class="ti ti-credit-card"></i>Nenhum cartão cadastrado.</div></div>
+</div>
+
+<!-- PARCELAS -->
+<div id="sec-parcelas" class="section">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-calendar-repeat"></i> Compras parceladas em aberto</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Acompanhe suas compras parceladas e quando cada uma termina.</p>
+    <div id="parcelas-lista"><div class="empty"><i class="ti ti-calendar-repeat"></i>Nenhuma compra parcelada.</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-calendar-event"></i> Parcelas de <span id="parc-mes-label" style="color:var(--purple);"></span></div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Detalhamento do mês selecionado no topo, por cartão e compra.</p>
+    <div id="parc-mes-detalhe"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-bar"></i> Comprometimento mensal futuro</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Total de parcelas a pagar nos próximos meses.</p>
+    <div class="chart-wrap"><canvas id="parcChart"></canvas></div>
+  </div>
 </div>
 
 <!-- 50/30/20 -->
@@ -291,6 +327,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);}
 </main>
 
 <button class="fab" onclick="showSection('lancar',document.querySelectorAll('.nav-btn')[1])" title="Novo lançamento"><i class="ti ti-plus"></i></button>
+<!-- MODAL GENÉRICO -->
+<div id="modal-ov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:var(--surface);border-radius:var(--radius);padding:1.5rem;width:100%;max-width:420px;box-shadow:var(--shadow);">
+    <div id="modal-titulo" style="font-size:16px;font-weight:600;margin-bottom:1rem;"></div>
+    <div id="modal-body"></div>
+    <div style="display:flex;gap:10px;margin-top:1rem;">
+      <button class="btn btn-ghost" style="flex:1" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2;margin-top:0" id="modal-ok" onclick="modalConfirmar()">Confirmar</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -344,12 +391,16 @@ function showSection(id,btn){
   if(id==='cartoes')renderCartoes();
   if(id==='metodo')renderMetodo();
   if(id==='metas')renderMetas();
+  if(id==='parcelas')renderParcelas();
 }
 
 // ===== POPULAR SELECTS =====
 function initSelects(){
   document.getElementById('l-data').value=hoje();
   document.getElementById('mt-data').value=hoje();
+  document.getElementById('l-valor').addEventListener('input',atualizarPreviewParcela);
+  document.getElementById('l-parcelas').addEventListener('change',atualizarPreviewParcela);
+  document.getElementById('l-data').addEventListener('change',atualizarPreviewParcela);
   setTipo('Despesa');
   const forma=document.getElementById('l-forma');forma.innerHTML=FORMAS.map(f=>`<option>${f}</option>`).join('');
   atualizarBancosSelect();
@@ -381,34 +432,166 @@ function setTipo(t){
   document.getElementById('seg-rec').className=t==='Receita'?'active rec':'';
   const cats=t==='Despesa'?CAT_DESPESA:CAT_RECEITA;
   document.getElementById('l-categoria').innerHTML=cats.map(c=>`<option>${c}</option>`).join('');
+  toggleParcelas();
+}
+
+function toggleParcelas(){
+  const forma=document.getElementById('l-forma').value;
+  const grupoParc=document.getElementById('parcelas-group');
+  const grupoCartao=document.getElementById('cartao-group');
+  const grupoBanco=document.getElementById('banco-group');
+  const ehCredito=(tipoAtual==='Despesa' && forma==='Cartão de Crédito');
+  if(ehCredito){
+    // Cartão de crédito: mostra cartão + parcelas, esconde conta bancária
+    grupoCartao.style.display='';
+    grupoParc.style.display='';
+    grupoBanco.style.display='none';
+    // popula cartões
+    const sel=document.getElementById('l-cartao');
+    sel.innerHTML=dados.cartoes.length?dados.cartoes.map(c=>`<option>${c.nome}</option>`).join(''):'<option value="">Cadastre um cartão primeiro</option>';
+    atualizarPreviewParcela();
+  }else{
+    grupoCartao.style.display='none';
+    grupoParc.style.display='none';
+    grupoBanco.style.display='';
+  }
+}
+
+function atualizarPreviewParcela(){
+  const total=parseFloat(document.getElementById('l-valor').value)||0;
+  const n=parseInt(document.getElementById('l-parcelas').value)||1;
+  const prev=document.getElementById('parcela-preview');
+  if(n>1 && total>0){
+    const dataIni=document.getElementById('l-data').value||hoje();
+    const d=new Date(dataIni+'T12:00');
+    const dFim=new Date(d.getFullYear(),d.getMonth()+n-1,1);
+    prev.textContent=`${n}x de ${fmtBRL(total/n)} · termina em ${MESES[dFim.getMonth()].charAt(0).toUpperCase()+MESES[dFim.getMonth()].slice(1)}/${dFim.getFullYear()}`;
+  }else{
+    prev.textContent='';
+  }
 }
 
 // ===== LANÇAMENTOS =====
 function salvarLancamento(){
   const valor=parseFloat(document.getElementById('l-valor').value);
   if(!valor||valor<=0){toast('Informe um valor válido');return;}
-  const l={
-    id:Date.now(),
-    data:document.getElementById('l-data').value||hoje(),
+  const dataBase=document.getElementById('l-data').value||hoje();
+  const forma=document.getElementById('l-forma').value;
+  const ehCredito=(tipoAtual==='Despesa'&&forma==='Cartão de Crédito');
+  const nParcelas=ehCredito?parseInt(document.getElementById('l-parcelas').value)||1:1;
+  if(ehCredito && !document.getElementById('l-cartao').value){toast('Cadastre/selecione um cartão');return;}
+  const base={
     tipo:tipoAtual,
     categoria:document.getElementById('l-categoria').value,
-    valor:valor,
     desc:document.getElementById('l-desc').value,
     pessoa:document.getElementById('l-pessoa').value,
-    forma:document.getElementById('l-forma').value,
-    banco:document.getElementById('l-banco').value
+    forma:forma,
+    banco:ehCredito?'':document.getElementById('l-banco').value,
+    cartao:ehCredito?document.getElementById('l-cartao').value:''
   };
-  dados.lancamentos.push(l);
+
+  if(nParcelas>1){
+    // Compra parcelada: cria uma entrada por mês
+    const compraId='compra_'+Date.now();
+    const valorParcela=Math.round((valor/nParcelas)*100)/100;
+    const d0=new Date(dataBase+'T12:00');
+    for(let i=0;i<nParcelas;i++){
+      const dParc=new Date(d0.getFullYear(),d0.getMonth()+i,d0.getDate());
+      dados.lancamentos.push({
+        id:Date.now()+i,
+        data:dParc.toISOString().split('T')[0],
+        valor:valorParcela,
+        parcelaInfo:{compraId,n:i+1,total:nParcelas,valorTotal:valor,descBase:base.desc||base.categoria},
+        ...base
+      });
+    }
+    toast(nParcelas+'x criadas com sucesso!');
+  }else{
+    dados.lancamentos.push({id:Date.now(),data:dataBase,valor,...base});
+    toast('Lançamento salvo!');
+  }
+
   save();
   document.getElementById('l-valor').value='';
   document.getElementById('l-desc').value='';
-  toast('Lançamento salvo!');
+  document.getElementById('parcela-preview').textContent='';
+  document.getElementById('l-parcelas').value='1';
   showSection('extrato',document.querySelectorAll('.nav-btn')[2]);
 }
 function delLancamento(id){
-  if(!confirm('Excluir este lançamento?'))return;
-  dados.lancamentos=dados.lancamentos.filter(l=>l.id!==id);
-  save();renderExtrato();renderDashboard();
+  const l=dados.lancamentos.find(x=>x.id===id);
+  if(l&&l.parcelaInfo){
+    confirmar('Excluir compra parcelada','Esta é uma compra parcelada ('+l.parcelaInfo.total+'x). Isso vai excluir TODAS as parcelas dessa compra. Continuar?',()=>{
+      dados.lancamentos=dados.lancamentos.filter(x=>!(x.parcelaInfo&&x.parcelaInfo.compraId===l.parcelaInfo.compraId));
+      save();renderExtrato();renderDashboard();renderParcelas();fecharModal();toast('Compra excluída.');
+    });
+  }else{
+    confirmar('Excluir lançamento','Tem certeza que deseja excluir este lançamento?',()=>{
+      dados.lancamentos=dados.lancamentos.filter(x=>x.id!==id);
+      save();renderExtrato();renderDashboard();renderParcelas();fecharModal();toast('Lançamento excluído.');
+    });
+  }
+}
+
+function editarLancamento(id){
+  const l=dados.lancamentos.find(x=>x.id===id);if(!l)return;
+  if(l.parcelaInfo){
+    // Compra parcelada
+    const hoje_q=new Date();hoje_q.setHours(0,0,0,0);
+    const futuras=dados.lancamentos.filter(x=>x.parcelaInfo&&x.parcelaInfo.compraId===l.parcelaInfo.compraId&&new Date(x.data+'T12:00')>hoje_q).sort((a,b)=>a.data.localeCompare(b.data));
+    const checks=futuras.map(p=>{
+      const dt=new Date(p.data+'T12:00');
+      return '<label style="display:flex;align-items:center;gap:8px;padding:7px 0;text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer;"><input type="checkbox" class="mod-parc-chk" value="'+p.id+'" checked style="width:auto;"> Parcela '+p.parcelaInfo.n+'/'+p.parcelaInfo.total+' · '+MESES[dt.getMonth()].slice(0,3)+'/'+dt.getFullYear()+' · '+fmtBRL(p.valor)+'</label>';
+    }).join('');
+    abrirModal('Compra parcelada: '+l.parcelaInfo.descBase,
+      '<p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Parcela '+l.parcelaInfo.n+' de '+l.parcelaInfo.total+' · '+fmtBRL(l.parcelaInfo.valorTotal)+' total</p>'+
+      '<div class="form-group"><label>O que deseja fazer?</label>'+
+      '<select id="mod-acao" onchange="document.getElementById(\'mod-desc-grp\').style.display=this.value===\'desc\'?\'\':\'none\';document.getElementById(\'mod-quitar-grp\').style.display=this.value===\'quitar\'?\'\':\'none\';"><option value="desc">✏️ Editar descrição de toda a compra</option><option value="quitar">✅ Quitar parcelas (antecipar pagamento)</option></select></div>'+
+      '<div class="form-group" id="mod-desc-grp"><label>Descrição</label><input type="text" id="mod-desc" value="'+(l.parcelaInfo.descBase||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div id="mod-quitar-grp" style="display:none;">'+
+        (futuras.length?(
+        '<div class="form-group"><label>Quais parcelas quitar?</label>'+
+        '<select id="mod-quitar-modo" onchange="document.querySelectorAll(\'.mod-parc-chk\').forEach(c=>c.checked=this.value===\'tudo\'); document.getElementById(\'mod-parc-lista\').style.display=this.value===\'especificas\'?\'\':\'none\';">'+
+        '<option value="tudo">Quitar TODAS as parcelas futuras ('+futuras.length+'x)</option>'+
+        '<option value="especificas">Escolher parcelas específicas</option></select></div>'+
+        '<div id="mod-parc-lista" style="display:none;max-height:200px;overflow-y:auto;background:var(--surface2);border-radius:var(--radius-sm);padding:8px 14px;margin-top:4px;">'+checks+'</div>'+
+        '<div style="background:var(--amber-bg);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:var(--amber);margin-top:10px;">As parcelas selecionadas serão removidas (dívida considerada paga). Parcelas já passadas permanecem no histórico.</div>'
+        ):'<div class="empty" style="padding:1rem;">Não há parcelas futuras para quitar.</div>')+
+      '</div>',
+      ()=>{
+        const acao=document.getElementById('mod-acao').value;
+        if(acao==='desc'){
+          const nova=document.getElementById('mod-desc').value;
+          dados.lancamentos.forEach(x=>{if(x.parcelaInfo&&x.parcelaInfo.compraId===l.parcelaInfo.compraId){x.parcelaInfo.descBase=nova;x.desc=nova;}});
+          save();renderExtrato();renderParcelas();fecharModal();toast('Descrição atualizada!');
+        }else{
+          if(!futuras.length){fecharModal();return;}
+          const ids=Array.from(document.querySelectorAll('.mod-parc-chk:checked')).map(c=>parseInt(c.value));
+          if(!ids.length){toast('Selecione ao menos uma parcela');return;}
+          dados.lancamentos=dados.lancamentos.filter(x=>!ids.includes(x.id));
+          save();renderExtrato();renderDashboard();renderParcelas();fecharModal();toast(ids.length+' parcela(s) quitada(s)!');
+        }
+      });
+    return;
+  }
+  // Lançamento normal: edição completa
+  const catOpts=(l.tipo==='Despesa'?CAT_DESPESA:CAT_RECEITA).map(c=>'<option'+(c===l.categoria?' selected':'')+'>'+c+'</option>').join('');
+  abrirModal('Editar lançamento',
+    '<div class="row2"><div class="form-group"><label>Data</label><input type="date" id="mod-data" value="'+l.data+'"></div>'+
+    '<div class="form-group"><label>Valor (R$)</label><input type="number" id="mod-valor" value="'+l.valor+'" step="0.01"></div></div>'+
+    '<div class="form-group"><label>Categoria</label><select id="mod-cat">'+catOpts+'</select></div>'+
+    '<div class="form-group"><label>Descrição</label><input type="text" id="mod-desc" value="'+(l.desc||'').replace(/"/g,'&quot;')+'"></div>'+
+    '<div class="form-group"><label>Pessoa</label><select id="mod-pessoa"><option value="Ambos"'+(l.pessoa==='Ambos'?' selected':'')+'>💑 Ambos</option><option value="Ele"'+(l.pessoa==='Ele'?' selected':'')+'>🧑 Ele</option><option value="Ela"'+(l.pessoa==='Ela'?' selected':'')+'>👩 Ela</option></select></div>',
+    ()=>{
+      const v=parseFloat(document.getElementById('mod-valor').value);
+      if(!v||v<=0){toast('Valor inválido');return;}
+      l.data=document.getElementById('mod-data').value;
+      l.valor=v;
+      l.categoria=document.getElementById('mod-cat').value;
+      l.desc=document.getElementById('mod-desc').value;
+      l.pessoa=document.getElementById('mod-pessoa').value;
+      save();renderExtrato();renderDashboard();fecharModal();toast('Lançamento atualizado!');
+    });
 }
 
 function iconCat(cat){
@@ -426,12 +609,13 @@ function renderExtrato(){
       <div class="log-left">
         <div class="log-icon">${iconCat(l.categoria)}</div>
         <div style="min-width:0;">
-          <div class="log-name">${l.desc||l.categoria.replace(/^\S+\s/,'')}</div>
+          <div class="log-name">${l.desc||l.categoria.replace(/^\S+\s/,'')}${l.parcelaInfo?` <span style="font-size:11px;color:var(--purple);font-weight:600;">${l.parcelaInfo.n}/${l.parcelaInfo.total}</span>`:''}</div>
           <div class="log-sub">${new Date(l.data+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} · ${pessoaPill(l.pessoa)} ${l.forma?'· '+l.forma:''}</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;">
         <span class="log-val ${l.tipo==='Receita'?'rec':'desp'}">${l.tipo==='Receita'?'+':'-'}${fmtBRL(l.valor)}</span>
+        <button class="del-btn" onclick="editarLancamento(${l.id})"><i class="ti ti-edit"></i></button>
         <button class="del-btn" onclick="delLancamento(${l.id})"><i class="ti ti-trash"></i></button>
       </div>
     </div>`).join('');
@@ -493,13 +677,14 @@ function salvarConta(){
   save();document.getElementById('c-banco').value='';document.getElementById('c-saldo').value='';
   atualizarBancosSelect();renderContas();toast('Conta adicionada!');
 }
-function delConta(id){if(!confirm('Excluir conta?'))return;dados.contas=dados.contas.filter(c=>c.id!==id);save();atualizarBancosSelect();renderContas();}
+function delConta(id){confirmar('Excluir conta','Tem certeza que deseja excluir esta conta?',()=>{dados.contas=dados.contas.filter(c=>c.id!==id);save();atualizarBancosSelect();renderContas();fecharModal();toast('Conta excluída.');});}
 function renderContas(){
   const el=document.getElementById('contas-lista');
   if(!dados.contas.length){el.innerHTML='<div class="empty"><i class="ti ti-building-bank"></i>Nenhuma conta cadastrada.</div>';return;}
   el.innerHTML=dados.contas.map(c=>{
     const entradas=dados.lancamentos.filter(l=>l.banco===c.banco&&l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
-    const saidas=dados.lancamentos.filter(l=>l.banco===c.banco&&l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+    // Despesas no cartão de crédito NÃO saem da conta (saem do limite do cartão)
+    const saidas=dados.lancamentos.filter(l=>l.banco===c.banco&&l.tipo==='Despesa'&&l.forma!=='Cartão de Crédito').reduce((s,l)=>s+l.valor,0);
     const atual=c.saldoInicial+entradas-saidas;
     return `<div class="acct-row">
       <div><div class="log-name">${c.banco} ${pessoaPill(c.titular)}</div><div class="log-sub">${c.tipo} · entradas ${fmtBRLshort(entradas)} · saídas ${fmtBRLshort(saidas)}</div></div>
@@ -516,12 +701,12 @@ function salvarCartao(){
   save();document.getElementById('cc-nome').value='';document.getElementById('cc-limite').value='';
   renderCartoes();toast('Cartão adicionado!');
 }
-function delCartao(id){if(!confirm('Excluir cartão?'))return;dados.cartoes=dados.cartoes.filter(c=>c.id!==id);save();renderCartoes();}
+function delCartao(id){confirmar('Excluir cartão','Tem certeza que deseja excluir este cartão?',()=>{dados.cartoes=dados.cartoes.filter(c=>c.id!==id);save();renderCartoes();fecharModal();toast('Cartão excluído.');});}
 function renderCartoes(){
   const el=document.getElementById('cartoes-lista');
   if(!dados.cartoes.length){el.innerHTML='<div class="empty"><i class="ti ti-credit-card"></i>Nenhum cartão cadastrado.</div>';return;}
   el.innerHTML=dados.cartoes.map(c=>{
-    const usado=dados.lancamentos.filter(l=>l.forma==='Cartão de Crédito'&&l.banco===c.nome&&l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+    const usado=dados.lancamentos.filter(l=>l.forma==='Cartão de Crédito'&&l.cartao===c.nome&&l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
     const disp=c.limite-usado;
     const pct=c.limite>0?Math.min(100,(usado/c.limite)*100):0;
     return `<div class="card-cartao">
@@ -563,11 +748,43 @@ function salvarMeta(){
   save();document.getElementById('mt-obj').value='';document.getElementById('mt-valor').value='';document.getElementById('mt-acum').value='';
   renderMetas();toast('Meta adicionada!');
 }
-function delMeta(id){if(!confirm('Excluir meta?'))return;dados.metas=dados.metas.filter(m=>m.id!==id);save();renderMetas();}
+function delMeta(id){confirmar('Excluir meta','Tem certeza que deseja excluir esta meta?',()=>{dados.metas=dados.metas.filter(m=>m.id!==id);save();renderMetas();fecharModal();toast('Meta excluída.');});}
+let modalCallback=null;
+function abrirModal(titulo,bodyHtml,onConfirm){
+  document.getElementById('modal-titulo').textContent=titulo;
+  document.getElementById('modal-body').innerHTML=bodyHtml;
+  modalCallback=onConfirm;
+  document.getElementById('modal-ov').style.display='flex';
+}
+function fecharModal(){document.getElementById('modal-ov').style.display='none';modalCallback=null;}
+function modalConfirmar(){if(modalCallback)modalCallback();}
+
+function confirmar(titulo,texto,onSim){
+  abrirModal(titulo,'<p style="font-size:14px;color:var(--text2);line-height:1.6;">'+texto+'</p>',onSim);
+}
+
 function addValorMeta(id){
-  const v=parseFloat(prompt('Quanto adicionar a essa meta? (R$)'));
-  if(!v||v<=0)return;
-  const m=dados.metas.find(x=>x.id===id);if(m){m.acum=(m.acum||0)+v;save();renderMetas();toast('Valor adicionado à meta!');}
+  const m=dados.metas.find(x=>x.id===id);if(!m)return;
+  abrirModal('Guardar na meta: '+m.obj,
+    '<div class="form-group"><label>Quanto guardar agora? (R$)</label><input type="number" id="mod-valor" placeholder="0,00" step="0.01" autofocus></div>',
+    ()=>{
+      const v=parseFloat(document.getElementById('mod-valor').value);
+      if(!v||v<=0){toast('Informe um valor válido');return;}
+      m.acum=(m.acum||0)+v;save();renderMetas();fecharModal();toast('Guardado na meta!');
+    });
+}
+function editarMeta(id){
+  const m=dados.metas.find(x=>x.id===id);if(!m)return;
+  abrirModal('Editar meta',
+    '<div class="form-group"><label>Objetivo</label><input type="text" id="mod-obj" value="'+(m.obj||'').replace(/"/g,'&quot;')+'"></div>'+
+    '<div class="row2"><div class="form-group"><label>Valor da meta</label><input type="number" id="mod-meta" value="'+(m.valor||0)+'" step="0.01"></div>'+
+    '<div class="form-group"><label>Acumulado</label><input type="number" id="mod-acum" value="'+(m.acum||0)+'" step="0.01"></div></div>',
+    ()=>{
+      m.obj=document.getElementById('mod-obj').value||m.obj;
+      m.valor=parseFloat(document.getElementById('mod-meta').value)||0;
+      m.acum=parseFloat(document.getElementById('mod-acum').value)||0;
+      save();renderMetas();fecharModal();toast('Meta atualizada!');
+    });
 }
 function renderMetas(){
   const el=document.getElementById('metas-lista');
@@ -578,7 +795,7 @@ function renderMetas(){
     return `<div style="padding:14px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
         <div><div class="log-name">${done?'✅ ':''}${m.obj}</div><div class="log-sub">${fmtBRL(m.acum)} de ${fmtBRL(m.valor)}${m.data?' · até '+new Date(m.data+'T12:00').toLocaleDateString('pt-BR'):''}</div></div>
-        <div style="display:flex;align-items:center;gap:4px;"><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="addValorMeta(${m.id})">+ Guardar</button><button class="del-btn" onclick="delMeta(${m.id})"><i class="ti ti-trash"></i></button></div>
+        <div style="display:flex;align-items:center;gap:4px;"><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="addValorMeta(${m.id})">+ Guardar</button><button class="del-btn" onclick="editarMeta(${m.id})"><i class="ti ti-edit"></i></button><button class="del-btn" onclick="delMeta(${m.id})"><i class="ti ti-trash"></i></button></div>
       </div>
       <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:${done?'var(--green)':'var(--blue)'}"></div></div>
       <div style="text-align:right;font-size:12px;font-weight:600;color:${done?'var(--green-text)':'var(--text2)'};margin-top:4px;">${pct.toFixed(0)}%</div>
@@ -615,7 +832,98 @@ async function chamarIA(pergunta,loadingEl){
   document.getElementById('chat-hist').scrollTop=9999;
 }
 
-function renderAll(){renderDashboard();renderExtrato();renderContas();renderCartoes();renderMetodo();renderMetas();}
+let parcChartInst=null;
+function renderParcelas(){
+  const el=document.getElementById('parcelas-lista');
+  const compras={};
+  dados.lancamentos.filter(l=>l.parcelaInfo).forEach(l=>{
+    const cid=l.parcelaInfo.compraId;
+    if(!compras[cid])compras[cid]={info:l.parcelaInfo,categoria:l.categoria,pessoa:l.pessoa,cartao:l.cartao||'Sem cartão',parcelas:[]};
+    compras[cid].parcelas.push(l);
+  });
+  const hoje_d=new Date();hoje_d.setHours(0,0,0,0);
+  const lista=Object.values(compras).map(c=>{
+    c.parcelas.sort((a,b)=>a.data.localeCompare(b.data));
+    const pagas=c.parcelas.filter(p=>new Date(p.data+'T12:00')<hoje_d).length;
+    const restantes=c.info.total-pagas;
+    const dFim=new Date(c.parcelas[c.parcelas.length-1].data+'T12:00');
+    return {...c,pagas,restantes,dFim,emAberto:restantes>0};
+  });
+  const abertas=lista.filter(c=>c.emAberto);
+
+  if(!abertas.length){
+    el.innerHTML='<div class="empty"><i class="ti ti-calendar-repeat"></i>Nenhuma compra parcelada em aberto.</div>';
+  }else{
+    // Agrupa por cartão
+    const porCartao={};
+    abertas.forEach(c=>{if(!porCartao[c.cartao])porCartao[c.cartao]=[];porCartao[c.cartao].push(c);});
+    let html='';
+    Object.entries(porCartao).forEach(([cartao,compras])=>{
+      const totalMes=compras.reduce((s,c)=>s+(c.info.valorTotal/c.info.total),0);
+      html+=`<div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--purple);">
+          <span style="font-weight:600;font-size:14px;"><i class="ti ti-credit-card" style="color:var(--purple)"></i> ${cartao}</span>
+          <span style="font-size:12px;color:var(--text2);">${fmtBRL(totalMes)}/mês</span>
+        </div>`;
+      compras.sort((a,b)=>a.dFim-b.dFim).forEach(c=>{
+        const pct=(c.pagas/c.info.total)*100;
+        html+=`<div style="padding:10px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div><div class="log-name">${iconCat(c.categoria)} ${c.info.descBase}</div>
+            <div class="log-sub">${pessoaPill(c.pessoa)} · ${fmtBRL(c.info.valorTotal)} total</div></div>
+            <div style="text-align:right;"><div class="log-val desp">${fmtBRL(c.info.valorTotal/c.info.total)}/mês</div>
+            <div class="log-sub">${c.pagas}/${c.info.total} pagas</div></div>
+          </div>
+          <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:var(--purple)"></div></div>
+          <div style="font-size:12px;color:var(--text2);margin-top:5px;">Faltam <strong>${c.restantes}x</strong> · termina em ${MESES[c.dFim.getMonth()].charAt(0).toUpperCase()+MESES[c.dFim.getMonth()].slice(1)}/${c.dFim.getFullYear()}</div>
+        </div>`;
+      });
+      html+='</div>';
+    });
+    el.innerHTML=html;
+  }
+
+  // Detalhamento do mês selecionado
+  const mesSel=mesAtualSel();
+  const lblEl=document.getElementById('parc-mes-label');
+  if(lblEl){const partes=mesSel.split('/');lblEl.textContent=partes[0].charAt(0).toUpperCase()+partes[0].slice(1)+'/'+partes[1];}
+  const parcMes=dados.lancamentos.filter(l=>l.parcelaInfo&&mesDoLanc(l)===mesSel);
+  const detEl=document.getElementById('parc-mes-detalhe');
+  if(detEl){
+    if(!parcMes.length){
+      detEl.innerHTML='<div class="empty" style="padding:1rem;"><i class="ti ti-calendar-off"></i>Nenhuma parcela neste mês.</div>';
+    }else{
+      const porCartaoMes={};
+      parcMes.forEach(l=>{const cc=l.cartao||'Sem cartão';if(!porCartaoMes[cc])porCartaoMes[cc]=[];porCartaoMes[cc].push(l);});
+      let h='';
+      Object.entries(porCartaoMes).forEach(([cc,ls])=>{
+        const tot=ls.reduce((s,l)=>s+l.valor,0);
+        h+=`<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:6px;"><span><i class="ti ti-credit-card" style="color:var(--purple)"></i> ${cc}</span><span class="log-val desp">${fmtBRL(tot)}</span></div>`;
+        ls.forEach(l=>{
+          h+=`<div class="log-entry" style="padding:8px 0;"><div class="log-left"><div style="min-width:0;"><div class="log-name" style="font-size:13px;">${iconCat(l.categoria)} ${l.parcelaInfo.descBase} <span style="color:var(--purple);font-size:11px;">${l.parcelaInfo.n}/${l.parcelaInfo.total}</span></div></div></div><span class="log-val desp">${fmtBRL(l.valor)}</span></div>`;
+        });
+        h+='</div>';
+      });
+      detEl.innerHTML=h;
+    }
+  }
+
+  // Gráfico de comprometimento futuro
+  const agora=new Date();const labels=[],vals=[];
+  for(let i=0;i<12;i++){
+    const d=new Date(agora.getFullYear(),agora.getMonth()+i,1);
+    const mv=MESES[d.getMonth()]+'/'+d.getFullYear();
+    const total=dados.lancamentos.filter(l=>l.parcelaInfo&&mesDoLanc(l)===mv).reduce((s,l)=>s+l.valor,0);
+    labels.push(MESES[d.getMonth()].slice(0,3)+'/'+String(d.getFullYear()).slice(2));
+    vals.push(total);
+  }
+  const ctx=document.getElementById('parcChart').getContext('2d');
+  if(parcChartInst)parcChartInst.destroy();
+  const tick=getComputedStyle(document.body).getPropertyValue('--text3');
+  parcChartInst=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Parcelas a pagar',data:vals,backgroundColor:'#7F5AD5',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(128,128,128,0.1)'},ticks:{color:tick}},x:{grid:{display:false},ticks:{color:tick,font:{size:10}}}}}});
+}
+
+function renderAll(){renderDashboard();renderExtrato();renderContas();renderCartoes();renderMetodo();renderMetas();renderParcelas();}
 
 // ===== INIT =====
 loadLocal();
